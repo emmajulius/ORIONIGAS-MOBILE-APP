@@ -1,0 +1,21 @@
+{
+  "home": "Home",
+  "login": "Login",
+  "register": "Register",
+  "cart": "Cart",
+  "logout": "Logout",
+  "welcome_back": "Welcome Back",
+  "email": "Email Address",
+  "password": "Password",
+  "select_vendor": "Select Vendor",
+  "order_tracking": "Order Tracking",
+  "confirm_order": "Confirm Order",
+  "add_to_cart": "Add to Cart",
+  "total": "Total Amount",
+  "nearby_vendors": "Find Nearby Vendors",
+  "waiting_vendor": "Waiting for vendor confirmation...",
+  "swahili": "Swahili",
+  "english": "English",
+  "categories": "Categories",
+  "featured_products": "Featured Products"
+}

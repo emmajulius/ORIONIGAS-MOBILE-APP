@@ -1,0 +1,21 @@
+{
+  "home": "Nyumbani",
+  "login": "Ingia",
+  "register": "Jisajili",
+  "cart": "Kikapu",
+  "logout": "Toka",
+  "welcome_back": "Karibu Tena",
+  "email": "Anwani ya Barua Pepe",
+  "password": "Nenosiri",
+  "select_vendor": "Chagua Muuzaji",
+  "order_tracking": "Kufuatilia Oda",
+  "confirm_order": "Thibitisha Oda",
+  "add_to_cart": "Chagua",
+  "total": "Kiasi Kamili",
+  "nearby_vendors": "Tafuta Wauzaji Waliopo Karibu",
+  "waiting_vendor": "Inasubiri uthibitisho wa muuzaji...",
+  "swahili": "Kiswahili",
+  "english": "Kiingereza",
+  "categories": "Kategoria",
+  "featured_products": "Bidhaa Zilizoangaziwa"
+}
