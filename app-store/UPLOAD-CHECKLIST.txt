@@ -1,0 +1,46 @@
+﻿ORIONI GAS — App Store upload checklist
+=======================================
+
+IMPORTANT: An IPA cannot be built on Windows. Use a Mac with Xcode, or Codemagic (codemagic.yaml is included).
+
+A. Apple Developer account
+1. Enroll in Apple Developer Program (paid).
+2. In Certificates, Identifiers & Profiles create App ID:
+   Bundle ID: com.orionigas.orioniGasMobile
+3. Enable capabilities if prompted (Push later if needed).
+4. Create the app in App Store Connect with the same Bundle ID.
+
+B. Google Maps (iOS)
+1. In Google Cloud Console, restrict the Maps API key for iOS apps
+   with bundle ID: com.orionigas.orioniGasMobile
+2. Key already set in ios/Runner/AppDelegate.swift
+
+C. Build on a Mac
+1. Open terminal in ORIONIGAS-MOBILE-APP
+2. flutter pub get
+3. cd ios && pod install && cd ..
+4. Open ios/Runner.xcworkspace in Xcode
+5. Signing & Capabilities → Team = your Apple team (Automatic)
+6. flutter build ipa --release --dart-define-from-file=.env --export-options-plist=ios/ExportOptions.plist
+7. Upload build/ios/ipa/*.ipa with Transporter, or Distribute from Xcode Organizer
+
+D. Build without a Mac (Codemagic)
+1. Push repo to GitHub/GitLab
+2. Create Codemagic app, add App Store Connect API key
+3. Set automatic code signing for com.orionigas.orioniGasMobile
+4. Add .env as a secure file / environment
+5. Run workflow ios-app-store from codemagic.yaml
+
+E. App Store Connect listing assets (this folder)
+- app-icon-1024.png (also already in Xcode AppIcon)
+- screenshots/iphone-6.7/*.png (1290x2796)
+- app-store-listing.txt (copy/paste name, subtitle, description, keywords)
+
+F. Review answers (typical)
+- Encryption: No (ITSAppUsesNonExemptEncryption = false already in Info.plist)
+- Location: used to find nearby vendors / shop pin
+- Age rating: 4+
+- Category: Shopping or Lifestyle
+
+G. Version
+Current: 1.0.3+4  →  CFBundleShortVersionString 1.0.3 , CFBundleVersion 4

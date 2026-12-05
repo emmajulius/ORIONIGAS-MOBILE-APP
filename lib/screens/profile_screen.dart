@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/locale_provider.dart';
+import '../theme/app_colors.dart';
+import '../widgets/orion_ui.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -14,145 +17,177 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context);
     final user = authProvider.user;
+    final name = user?['name']?.toString() ?? 'User';
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'U';
 
-    return Scaffold(
+    return OrionSoftScaffold(
       appBar: AppBar(
         title: const Text('Profile'),
-        backgroundColor: Theme.of(context).primaryColor,
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
-        child: Column(
-          children: [
-            _buildHeader(context, user),
-            const SizedBox(height: 24),
-            _buildInfoCard(context, user),
-            const SizedBox(height: 24),
-            _buildActionList(context, authProvider),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context, Map<String, dynamic>? user) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 40),
-      decoration: BoxDecoration(
-        color: Theme.of(context).primaryColor,
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(32),
-          bottomRight: Radius.circular(32),
-        ),
-      ),
-      child: Column(
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           Container(
-            padding: const EdgeInsets.all(4),
-            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-            child: CircleAvatar(
-              radius: 50,
-              backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
-              child: Text(
-                user?['name']?.substring(0, 1).toUpperCase() ?? 'U',
-                style: TextStyle(fontSize: 40, fontWeight: FontWeight.bold, color: Theme.of(context).primaryColor),
-              ),
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            decoration: BoxDecoration(
+              gradient: AppColors.heroGradient,
+              borderRadius: BorderRadius.circular(24),
+              boxShadow: AppColors.softShadow,
+            ),
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.25),
+                    shape: BoxShape.circle,
+                  ),
+                  child: CircleAvatar(
+                    radius: 42,
+                    backgroundColor: Colors.white,
+                    child: Text(
+                      initial,
+                      style: const TextStyle(
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  name,
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  (user?['role']?.toString() ?? 'CUSTOMER').toUpperCase(),
+                  style: TextStyle(
+                    color: Colors.white.withOpacity(0.85),
+                    fontSize: 12,
+                    letterSpacing: 1,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            user?['name'] ?? 'User',
-            style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold),
+          OrionSurfaceCard(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Column(
+              children: [
+                _infoRow(Icons.email_outlined, 'Email', user?['email']?.toString() ?? 'N/A'),
+                const Divider(height: 1),
+                _infoRow(Icons.phone_android_outlined, 'Phone', user?['phone_number']?.toString() ?? 'N/A'),
+              ],
+            ),
           ),
-          Text(
-            user?['role']?.toUpperCase() ?? 'CUSTOMER',
-            style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 13, letterSpacing: 1),
+          const SizedBox(height: 18),
+          const OrionSectionHeader(title: 'Account'),
+          const SizedBox(height: 10),
+          OrionSurfaceCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                _actionRow(Icons.edit_outlined, 'Edit Profile', () => Navigator.of(context).pushNamed('/edit-profile')),
+                _actionRow(Icons.lock_outline_rounded, 'Change Password', () => Navigator.of(context).pushNamed('/edit-profile')),
+                if (!authProvider.isVendor)
+                  _actionRow(Icons.location_on_outlined, 'Saved Locations', () => Navigator.of(context).pushNamed('/saved-locations')),
+                _actionRow(Icons.language_rounded, 'Language Settings', () => _pickLanguage(context)),
+                _actionRow(Icons.settings_outlined, 'Settings', () => Navigator.of(context).pushNamed('/settings'), showDivider: false),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          SizedBox(
+            height: 52,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                await authProvider.logout();
+                if (!context.mounted) return;
+                Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+              },
+              icon: const Icon(Icons.logout_rounded),
+              label: const Text('Logout'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                side: const BorderSide(color: AppColors.danger, width: 1.4),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildInfoCard(BuildContext context, Map<String, dynamic>? user) {
+  Widget _infoRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
         children: [
-          _buildInfoItem(Icons.email_outlined, 'Email', user?['email'] ?? 'N/A'),
-          const Divider(height: 32),
-          _buildInfoItem(Icons.phone_android_outlined, 'Phone', user?['phone_number'] ?? 'N/A'),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 20),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: const TextStyle(color: AppColors.subtle, fontSize: 12, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: AppColors.inkStrong)),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _buildInfoItem(IconData icon, String label, String value) {
-    return Row(
+  Widget _actionRow(IconData icon, String title, VoidCallback onTap, {bool showDivider = true}) {
+    return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(color: Colors.grey[100], borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: Colors.grey[600]),
+        ListTile(
+          onTap: onTap,
+          leading: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: AppColors.primarySoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: AppColors.primary, size: 20),
+          ),
+          title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.inkStrong)),
+          trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.subtle),
         ),
-        const SizedBox(width: 20),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          ],
-        ),
+        if (showDivider) const Divider(height: 1, indent: 70),
       ],
     );
   }
 
-  Widget _buildActionList(BuildContext context, AuthProvider authProvider) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Column(
+  Future<void> _pickLanguage(BuildContext context) async {
+    final localeProvider = Provider.of<LocaleProvider>(context, listen: false);
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Language'),
         children: [
-          _buildActionItem(
-            context,
-            Icons.lock_outline,
-            'Change Password',
-            onTap: () {},
-          ),
-          _buildActionItem(
-             context,
-             Icons.language,
-             'Language Settings',
-              onTap: () {},
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton.icon(
-            onPressed: () async {
-              await authProvider.logout();
-              Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
-            },
-            icon: const Icon(Icons.logout),
-            label: const Text('Logout'),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(double.infinity, 50),
-              backgroundColor: Colors.red[50],
-              foregroundColor: Colors.red,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            ),
-          ),
-          const SizedBox(height: 40),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'sw'), child: const Text('Kiswahili')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(context, 'en'), child: const Text('English')),
         ],
       ),
     );
-  }
-
-  Widget _buildActionItem(BuildContext context, IconData icon, String title, {required VoidCallback onTap}) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Icon(icon, color: Theme.of(context).primaryColor),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      trailing: const Icon(Icons.chevron_right, size: 20),
-      onTap: onTap,
-    );
+    if (selected != null) await localeProvider.setLocale(selected);
   }
 }

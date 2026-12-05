@@ -1,4 +1,5 @@
 gradle-wrapper.jar
+gradle-*-all.zip
 /.gradle
 /captures/
 /gradlew
@@ -12,3 +13,4 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+**/*.p12

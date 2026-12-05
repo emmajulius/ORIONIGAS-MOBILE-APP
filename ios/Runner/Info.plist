@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Orioni Gas Mobile</string>
+	<string>ORIONI GAS</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>orioni_gas_mobile</string>
+	<string>ORIONI GAS</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -31,8 +31,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
@@ -45,11 +43,13 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app needs your location to find nearby gas vendors for delivery.</string>
-	<key>NSLocationAlwaysUsageDescription</key>
-	<string>This app needs your location to provide real-time tracking of your gas delivery.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>This app needs your location to find vendors and track deliveries.</string>
+	<string>ORIONI GAS uses your location to find nearby gas vendors, set your shop pin during vendor registration, and help with delivery.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ORIONI GAS needs photo library access so vendors can upload a business license PDF or image during registration.</string>
+	<key>NSDocumentPickerUsageDescription</key>
+	<string>ORIONI GAS needs document access so vendors can upload a business license PDF during registration.</string>
 </dict>
 </plist>

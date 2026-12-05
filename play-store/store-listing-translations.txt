@@ -1,0 +1,74 @@
+ORIONI GAS — Google Play Store Listing Translations
+App package: com.orionigas.orioni_gas_mobile
+Default language: Swahili
+Additional language: English (United States)
+
+================================================================================
+LANGUAGE: Swahili — sw
+================================================================================
+
+App name / Title:
+ORIONI GAS
+
+Short description:
+Agiza gesi LPG kutoka wauzaji walio karibu. Uwasilishaji wa haraka.
+
+Full description:
+ORIONI GAS inakuunganisha na wauzaji wa gesi walio karibu ili uweze kuagiza mitungi ya LPG kwa haraka na kwa usalama.
+
+Kwa wateja
+• Angalia bidhaa za gesi kwa ukubwa na chapa
+• Tafuta wauzaji walio katika eneo lako
+• Agiza kwa hatua chache tu
+• Fuatilia oda yako kwa wakati halisi
+• Hifadhi maeneo yako ya uwasilishaji kwa matumizi ya baadaye
+
+Kwa wauzaji / wasambazaji
+• Sajili duka lako na uanze kupokea oda
+• Pokea oda za wateja walio karibu
+• Simamia bidhaa na oda kupitia simu yako
+• Shiriki eneo la duka lako ili wateja wakupate
+
+Kwa nini ORIONI GAS
+• Imetengenezwa kwa mahitaji ya gesi ya kupikia Tanzania
+• Bei wazi na mchakato rahisi wa kuagiza
+• Ulinganishaji kwa eneo ili wauzaji walio karibu wajibu haraka
+• Akaunti salama yenye uthibitisho wa simu
+
+Pakua ORIONI GAS na upate gesi ya kupikia kwa haraka inapohitajika.
+
+
+================================================================================
+LANGUAGE: English (United States) — en-US
+================================================================================
+
+App name / Title:
+ORIONI GAS
+
+Short description:
+Order LPG from nearby vendors. Fast delivery, safe & easy.
+
+Full description:
+ORIONI GAS connects you to trusted nearby gas vendors so you can order LPG cylinders quickly and safely.
+
+For customers
+• Browse gas products by size and brand
+• Find vendors within your delivery area
+• Place orders in a few taps
+• Track your order in real time
+• Save your delivery locations for next time
+
+For vendors / suppliers
+• Register your shop and go live
+• Receive nearby customer orders
+• Manage products and orders from your phone
+• Share your shop location so customers can find you
+
+Why ORIONI GAS
+• Built for everyday cooking-gas needs in Tanzania
+• Clear pricing and simple checkout
+• Location-based matching so nearby vendors respond faster
+• Secure account with phone verification
+
+Download ORIONI GAS and get cooking gas delivered when you need it.
+

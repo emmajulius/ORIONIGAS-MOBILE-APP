@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/cart_provider.dart';
+import '../services/localization_service.dart';
+import '../theme/app_colors.dart';
+import '../widgets/orion_network_image.dart';
+import '../widgets/orion_ui.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -18,162 +22,315 @@ class _CartScreenState extends State<CartScreen> {
     });
   }
 
+  String _money(num value) {
+    final whole = value.round().toString();
+    return whole.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  }
+
   @override
   Widget build(BuildContext context) {
     final cartProvider = Provider.of<CartProvider>(context);
+    final loc = LocalizationService.of(context);
+    final items = cartProvider.cartItems;
 
-    return Scaffold(
+    return OrionSoftScaffold(
       appBar: AppBar(
-        title: const Text('My Cart'),
-        backgroundColor: Theme.of(context).primaryColor,
+        title: Text(loc.translate('My Cart')),
+        backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
       ),
-      body: cartProvider.isLoading
+      body: cartProvider.isLoading && items.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : cartProvider.cartItems.isEmpty
-              ? _buildEmptyCart()
+          : items.isEmpty
+              ? _buildEmptyCart(loc)
               : Column(
                   children: [
                     Expanded(
-                      child: ListView.builder(
-                        padding: const EdgeInsets.all(24),
-                        itemCount: cartProvider.cartItems.length,
-                        itemBuilder: (context, index) {
-                          final item = cartProvider.cartItems[index];
-                          return _buildCartItem(item);
-                        },
+                      child: ListView(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                        children: [
+                          OrionSurfaceCard(
+                            padding: const EdgeInsets.all(14),
+                            color: AppColors.primarySoft,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(Icons.info_outline_rounded, color: AppColors.primary, size: 20),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    loc.translate(
+                                      'Everything here is ordered together from one nearby vendor. Tap Place Order when you are ready.',
+                                    ),
+                                    style: const TextStyle(
+                                      color: AppColors.ink,
+                                      height: 1.4,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          ...items.map((item) => Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: _buildCartItem(item, loc),
+                              )),
+                          TextButton.icon(
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.add_rounded),
+                            label: Text(loc.translate('Add more products')),
+                          ),
+                        ],
                       ),
                     ),
-                    _buildCheckoutSection(cartProvider),
+                    _buildCheckoutSection(cartProvider, loc),
                   ],
                 ),
     );
   }
 
-  Widget _buildEmptyCart() {
+  Widget _buildEmptyCart(LocalizationService loc) {
     return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.shopping_cart_outlined, size: 80, color: Colors.grey.shade300),
-          const SizedBox(height: 16),
-          const Text(
-            'Your cart is empty',
-            style: TextStyle(fontSize: 18, color: Colors.grey),
-          ),
-          const SizedBox(height: 24),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Go Shopping'),
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: AppColors.primarySoft,
+                shape: BoxShape.circle,
+                boxShadow: AppColors.cardShadow,
+              ),
+              child: const Icon(Icons.shopping_bag_outlined, size: 44, color: AppColors.primary),
+            ),
+            const SizedBox(height: 22),
+            Text(
+              loc.translate('Your cart is empty'),
+              style: const TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: AppColors.inkStrong,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              loc.translate('Choose a gas cylinder, then tap Place Order or Add to Cart.'),
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 28),
+            SizedBox(
+              width: 220,
+              child: OrionGradientButton(
+                label: loc.translate('Go Shopping'),
+                icon: Icons.storefront_outlined,
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  Widget _buildCartItem(dynamic item) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+  Widget _buildCartItem(dynamic item, LocalizationService loc) {
+    final cartProvider = Provider.of<CartProvider>(context, listen: false);
+    final qty = int.tryParse('${item['quantity']}') ?? 1;
+    final price = double.tryParse('${item['price']}') ?? 0;
+    final image = item['image']?.toString();
+    final weight = item['weight']?.toString();
+    final lineTotal = price * qty;
+
+    return OrionSurfaceCard(
+      padding: const EdgeInsets.all(12),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Container(
-            width: 60,
-            height: 60,
+            width: 76,
+            height: 76,
             decoration: BoxDecoration(
-              color: Theme.of(context).primaryColor.withOpacity(0.05),
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.primaryWash,
+              borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(Icons.gas_meter_outlined, color: Theme.of(context).primaryColor),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: OrionNetworkImage(
+                url: image,
+                fit: BoxFit.contain,
+                placeholderIcon: Icons.propane_tank_outlined,
+                placeholderIconSize: 34,
+                placeholderIconColor: AppColors.primary,
+                memCacheWidth: 220,
+                memCacheHeight: 220,
+              ),
+            ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  item['name'] ?? 'Gas Product',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item['name'] ?? 'Gas Product',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15,
+                          color: AppColors.inkStrong,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: loc.translate('Remove'),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                      onPressed: () => cartProvider.removeItem(item['id']),
+                      icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger, size: 22),
+                    ),
+                  ],
                 ),
+                if (weight != null && weight.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(weight, style: const TextStyle(color: AppColors.subtle, fontSize: 12.5)),
+                ],
+                const SizedBox(height: 4),
                 Text(
-                  'Qty: ${item['quantity']}',
-                  style: const TextStyle(color: Colors.grey),
+                  'TSh ${_money(price)} each',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    _qtyControl(
+                      icon: Icons.remove_rounded,
+                      onTap: () => qty <= 1
+                          ? cartProvider.removeItem(item['id'])
+                          : cartProvider.updateQuantity(item['id'], qty - 1),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        '$qty',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: AppColors.inkStrong,
+                        ),
+                      ),
+                    ),
+                    _qtyControl(
+                      icon: Icons.add_rounded,
+                      onTap: () => cartProvider.updateQuantity(item['id'], qty + 1),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'TSh ${_money(lineTotal)}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        color: AppColors.primaryDark,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ),
-          Text(
-            'TSH ${item['price'] ?? '0'}',
-            style: const TextStyle(fontWeight: FontWeight.bold),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCheckoutSection(CartProvider cartProvider) {
-    double total = 0;
-    for (var item in cartProvider.cartItems) {
-      total += (double.tryParse(item['price'].toString()) ?? 0) * (int.tryParse(item['quantity'].toString()) ?? 1);
-    }
+  Widget _qtyControl({required IconData icon, required VoidCallback onTap}) {
+    return Material(
+      color: AppColors.primarySoft,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(icon, size: 18, color: AppColors.primaryDark),
+        ),
+      ),
+    );
+  }
 
+  Widget _buildCheckoutSection(CartProvider cartProvider, LocalizationService loc) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
       decoration: BoxDecoration(
         color: Colors.white,
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, -5),
-          ),
+          BoxShadow(color: Colors.black.withOpacity(0.06), blurRadius: 18, offset: const Offset(0, -6)),
         ],
       ),
       child: SafeArea(
+        top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Total Amount', style: TextStyle(fontSize: 16, color: Colors.grey)),
                 Text(
-                  'TSH $total',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).primaryColor,
+                  loc.translate('Total Amount'),
+                  style: const TextStyle(fontSize: 15, color: AppColors.muted, fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  'TSh ${_money(cartProvider.total)}',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.primaryDark,
+                    letterSpacing: -0.4,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton(
-                onPressed: () {
-                  // Navigate to Vendor Selection / Checkout
-                  Navigator.of(context).pushNamed('/vendor-selection');
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Theme.of(context).primaryColor,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                child: const Text('Find Nearby Vendors', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                loc.translate('Payment is cash on delivery.'),
+                style: const TextStyle(color: AppColors.subtle, fontSize: 12.5),
               ),
+            ),
+            const SizedBox(height: 14),
+            OrionGradientButton(
+              label: loc.translate('Place Order'),
+              icon: Icons.local_shipping_outlined,
+              onPressed: () => Navigator.of(context).pushNamed('/vendor-selection'),
             ),
           ],
         ),

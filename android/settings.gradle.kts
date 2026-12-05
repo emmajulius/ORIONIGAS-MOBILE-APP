@@ -20,7 +20,9 @@ pluginManagement {
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
     id("com.android.application") version "8.9.1" apply false
-    id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+    // Keep on 2.1.x so Flutter plugin modules that still ship Kotlin 2.1 can compile
+    // against Play services / maps artifacts in this project.
+    id("org.jetbrains.kotlin.android") version "2.1.10" apply false
 }
 
 include(":app")

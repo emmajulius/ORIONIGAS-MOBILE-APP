@@ -1,0 +1,61 @@
+﻿ORIONI GAS — App Store Connect listing
+Bundle ID: com.orionigas.orioniGasMobile
+Version: 1.0.3 (Build 4)
+
+================================================================================
+ENGLISH (U.S.)
+================================================================================
+Name: ORIONI GAS
+Subtitle: Order LPG from nearby vendors
+Promotional text: Order cooking gas from trusted nearby vendors — fast and simple.
+Description:
+ORIONI GAS connects you to trusted nearby gas vendors so you can order LPG cylinders quickly and safely.
+
+FOR CUSTOMERS
+• Browse gas products by size and brand
+• Find vendors within your delivery area
+• Place orders in a few taps
+• Track your order in real time
+• Save delivery locations for next time
+
+FOR VENDORS / SUPPLIERS
+• Register your shop and go live
+• Receive nearby customer orders
+• Manage products and orders from your phone
+• Share your shop location so customers can find you
+
+WHY ORIONI GAS
+• Built for everyday cooking-gas needs in Tanzania
+• Clear pricing and simple checkout
+• Location-based matching so nearby vendors respond faster
+• Secure account with phone verification
+
+Keywords: gas,LPG,cylinder,delivery,vendor,Tanzania,cooking,ORYX,order
+Support URL: https://orionigas.com
+Marketing URL: https://orionigas.com
+Privacy Policy URL: https://orionigas.com/privacy
+(Replace privacy URL with your real policy page before submit.)
+
+================================================================================
+SWAHILI
+================================================================================
+Name: ORIONI GAS
+Subtitle: Agiza gesi LPG karibu nawe
+Promotional text: Agiza gesi ya kupikia kutoka kwa wauzaji walio karibu — haraka na rahisi.
+Description:
+ORIONI GAS inakuunganisha na wauzaji wa gesi walio karibu ili uweze kuagiza mitungi ya LPG kwa haraka na kwa usalama.
+
+KWA WATEJA
+• Angalia bidhaa za gesi kwa ukubwa na chapa
+• Tafuta wauzaji walio katika eneo lako
+• Agiza kwa hatua chache tu
+• Fuatilia oda yako kwa wakati halisi
+• Hifadhi maeneo ya uwasilishaji
+
+KWA WAUZAJI
+• Sajili duka lako na uanze kupokea oda
+• Pokea oda za wateja walio karibu
+• Simamia bidhaa na oda kupitia simu
+• Shiriki eneo la duka lako
+
+Keywords: gesi,LPG,mtungi,uwasilishaji,muuzaji,Tanzania,kupikia,agiza

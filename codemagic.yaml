@@ -1,0 +1,43 @@
+# Build & upload iOS from the cloud (no local Mac required).
+# 1. Push this project to GitHub/GitLab and connect it in https://codemagic.io
+# 2. Add App Store Connect API key + enable automatic iOS signing
+# 3. Bundle ID must be: com.orionigas.orioniGasMobile
+# 4. Provide .env as a secure file named ".env" in the workflow environment
+
+workflows:
+  ios-app-store:
+    name: ORIONI GAS iOS App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: orioni_gas
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.orionigas.orioniGasMobile
+      vars:
+        BUNDLE_ID: com.orionigas.orioniGasMobile
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Install CocoaPods dependencies
+        script: |
+          cd ios
+          pod install
+      - name: Set up code signing
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --dart-define-from-file=.env \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

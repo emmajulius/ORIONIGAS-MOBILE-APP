@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../services/api_service.dart';
 
@@ -9,6 +10,7 @@ class AuthProvider with ChangeNotifier {
   Map<String, dynamic>? _user;
   String? _role;
   bool _isLoading = false;
+  String? _error;
 
   String? get token => _token;
   Map<String, dynamic>? get user => _user;
@@ -16,6 +18,8 @@ class AuthProvider with ChangeNotifier {
   bool get isAuthenticated => _token != null;
   bool get isVendor => _role?.toLowerCase() == 'vendor';
   bool get isLoading => _isLoading;
+  String? get error => _error;
+  String get homeRoute => isVendor ? '/vendor-home' : '/home';
 
   Future<void> loadToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -28,8 +32,28 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> _persist() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_token != null) {
+      await prefs.setString('auth_token', _token!);
+    }
+    if (_role != null) {
+      await prefs.setString('user_role', _role!);
+    }
+    if (_user != null) {
+      await prefs.setString('user_data', json.encode(_user));
+    }
+  }
+
+  void _applySession(Map<String, dynamic> data) {
+    _token = data['token']?.toString();
+    _user = Map<String, dynamic>.from(data['user'] as Map);
+    _role = _user?['role']?.toString();
+  }
+
   Future<bool> login(String login, String password) async {
     _isLoading = true;
+    _error = null;
     notifyListeners();
     try {
       final response = await _apiService.post('/login', {
@@ -38,23 +62,15 @@ class AuthProvider with ChangeNotifier {
       });
 
       if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        _token = data['token'];
-        _user = data['user'];
-        _role = _user?['role'];
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', _token!);
-        if (_role != null) {
-          await prefs.setString('user_role', _role!);
-        }
-        await prefs.setString('user_data', json.encode(_user));
-
+        _applySession(jsonDecode(response.body) as Map<String, dynamic>);
+        await _persist();
         _isLoading = false;
         notifyListeners();
         return true;
       }
+      _error = ApiService.messageFrom(response, fallback: 'Invalid credentials');
     } catch (e) {
+      _error = 'Could not reach the server.';
       debugPrint('Login error: $e');
     }
     _isLoading = false;
@@ -62,38 +78,160 @@ class AuthProvider with ChangeNotifier {
     return false;
   }
 
-  Future<bool> register(Map<String, dynamic> data) async {
+  /// `otp` when a code was sent, `done` when the account was created, null on failure.
+  /// Live servers without the OTP routes fall back to an immediate register call.
+  /// Optional license PDF via [licensePath] (mobile) or [licenseBytes] (web).
+  Future<String?> startRegistration(
+    Map<String, dynamic> data, {
+    String? licensePath,
+    List<int>? licenseBytes,
+    String? licenseFilename,
+  }) async {
     _isLoading = true;
+    _error = null;
     notifyListeners();
     try {
-      final response = await _apiService.post('/register', data);
-      
-      if (response.statusCode == 201) {
-        final resData = jsonDecode(response.body);
-        _token = resData['token'];
-        _user = resData['user'];
-        _role = _user?['role'];
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('auth_token', _token!);
-        if (_role != null) {
-          await prefs.setString('user_role', _role!);
-        }
-        await prefs.setString('user_data', json.encode(_user));
-
+      final otp = await _registerRequest(
+        '/register/otp',
+        data,
+        licensePath: licensePath,
+        licenseBytes: licenseBytes,
+        licenseFilename: licenseFilename,
+      );
+      if (otp.statusCode == 200 || otp.statusCode == 201) {
         _isLoading = false;
         notifyListeners();
-        return true;
-      } else {
-        debugPrint('Register failed with status: ${response.statusCode}');
-        debugPrint('Response: ${response.body}');
+        return 'otp';
       }
+      if (otp.statusCode != 404 && otp.statusCode != 405) {
+        _error = ApiService.messageFrom(otp, fallback: 'Registration failed');
+        _isLoading = false;
+        notifyListeners();
+        return null;
+      }
+
+      final fallback = Map<String, dynamic>.from(data);
+      if (fallback['user_type'] == 'Vendor') {
+        fallback.putIfAbsent('address', () => 'Default Address');
+        fallback.putIfAbsent('region', () => 'Default Region');
+        fallback.putIfAbsent('district', () => 'Default District');
+      }
+      final response = await _registerRequest(
+        '/register',
+        fallback,
+        licensePath: licensePath,
+        licenseBytes: licenseBytes,
+        licenseFilename: licenseFilename,
+      );
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        _applySession(jsonDecode(response.body) as Map<String, dynamic>);
+        await _persist();
+        _isLoading = false;
+        notifyListeners();
+        return 'done';
+      }
+      _error = ApiService.messageFrom(response, fallback: 'Registration failed');
     } catch (e) {
+      _error = 'Could not reach the server.';
       debugPrint('Register error: $e');
     }
     _isLoading = false;
     notifyListeners();
+    return null;
+  }
+
+  Future<http.Response> _registerRequest(
+    String endpoint,
+    Map<String, dynamic> data, {
+    String? licensePath,
+    List<int>? licenseBytes,
+    String? licenseFilename,
+  }) {
+    final path = (licensePath != null && licensePath.isNotEmpty) ? licensePath : null;
+    final bytes = (licenseBytes != null && licenseBytes.isNotEmpty) ? licenseBytes : null;
+    if (path == null && bytes == null) {
+      return _apiService.post(endpoint, data);
+    }
+    final fields = <String, String>{};
+    data.forEach((key, value) {
+      if (value != null) fields[key] = value.toString();
+    });
+    return _apiService.postMultipart(
+      endpoint,
+      fields,
+      files: path == null ? null : {'business_license': path},
+      fileBytes: bytes == null
+          ? null
+          : {
+              'business_license': (
+                bytes: bytes,
+                filename: licenseFilename ?? 'business_license.pdf',
+              ),
+            },
+    );
+  }
+
+  Future<bool> verifyRegistration(String phone, String otp) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final response = await _apiService.post('/register/verify', {
+        'phone_number': phone,
+        'otp': otp,
+      });
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        _applySession(jsonDecode(response.body) as Map<String, dynamic>);
+        await _persist();
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _error = ApiService.messageFrom(response, fallback: 'Invalid or expired OTP');
+    } catch (e) {
+      _error = 'Could not reach the server.';
+      debugPrint('Verify registration error: $e');
+    }
+    _isLoading = false;
+    notifyListeners();
     return false;
+  }
+
+  Future<bool> updateProfile(Map<String, dynamic> data) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final response = await _apiService.post('/profile', data);
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body) as Map<String, dynamic>;
+        _user = Map<String, dynamic>.from(body['user'] as Map);
+        _role = _user?['role']?.toString() ?? _role;
+        await _persist();
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
+      _error = ApiService.messageFrom(response, fallback: 'Could not update profile');
+    } catch (e) {
+      _error = 'Could not reach the server.';
+      debugPrint('Profile update error: $e');
+    }
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
+
+  Future<Map<String, dynamic>?> fetchProfile() async {
+    try {
+      final response = await _apiService.get('/profile');
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body) as Map<String, dynamic>;
+      }
+    } catch (e) {
+      debugPrint('Profile fetch error: $e');
+    }
+    return null;
   }
 
   Future<void> logout() async {
@@ -101,32 +239,40 @@ class AuthProvider with ChangeNotifier {
     notifyListeners();
     try {
       await _apiService.post('/logout', {});
-      _token = null;
-      _user = null;
-      _role = null;
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('auth_token');
-      await prefs.remove('user_role');
-      await prefs.remove('user_data');
     } catch (e) {
       debugPrint('Logout error: $e');
     }
+    _token = null;
+    _user = null;
+    _role = null;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('auth_token');
+    await prefs.remove('user_role');
+    await prefs.remove('user_data');
     _isLoading = false;
     notifyListeners();
   }
 
-  Future<void> checkAuthStatus() async {
+  Future<bool> checkAuthStatus() async {
+    if (_token == null) return false;
     try {
       final response = await _apiService.get('/user');
       if (response.statusCode == 200) {
-        _user = jsonDecode(response.body);
-        // Role might need refreshing if not in /user response
+        final body = jsonDecode(response.body);
+        if (body is Map<String, dynamic>) {
+          _user = body;
+          _role = body['role']?.toString() ?? _role;
+          await _persist();
+        }
         notifyListeners();
-      } else {
+        return true;
+      }
+      if (response.statusCode == 401) {
         await logout();
       }
     } catch (e) {
       debugPrint('Auth status check error: $e');
     }
+    return _token != null;
   }
 }
