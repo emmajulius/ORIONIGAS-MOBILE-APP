@@ -48,5 +48,7 @@ workflows:
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
+        # Upload IPA only. Internal TestFlight testing works after Apple finishes
+        # processing — no need for Codemagic to wait/submit beta review.
         auth: integration
-        submit_to_testflight: true
+        submit_to_testflight: false
