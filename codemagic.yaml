@@ -13,6 +13,7 @@ workflows:
     integrations:
       app_store_connect: Codemagic@integration
     environment:
+      # UIScene APIs (FlutterSceneDelegate) need a recent Flutter; Xcode 27 requires UIScene.
       flutter: stable
       xcode: latest
       cocoapods: default
