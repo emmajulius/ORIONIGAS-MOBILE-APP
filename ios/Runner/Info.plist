@@ -45,6 +45,8 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>ORIONI GAS needs camera access so vendors can photograph and upload a business license during registration.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

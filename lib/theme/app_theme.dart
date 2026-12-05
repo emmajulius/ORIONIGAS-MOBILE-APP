@@ -18,10 +18,18 @@ class AppTheme {
       outline: AppColors.border,
     );
 
-    final baseText = GoogleFonts.plusJakartaSansTextTheme().apply(
-      bodyColor: AppColors.ink,
-      displayColor: AppColors.inkStrong,
-    );
+    TextTheme baseText;
+    try {
+      baseText = GoogleFonts.plusJakartaSansTextTheme().apply(
+        bodyColor: AppColors.ink,
+        displayColor: AppColors.inkStrong,
+      );
+    } catch (_) {
+      baseText = ThemeData.light().textTheme.apply(
+        bodyColor: AppColors.ink,
+        displayColor: AppColors.inkStrong,
+      );
+    }
 
     return ThemeData(
       useMaterial3: true,

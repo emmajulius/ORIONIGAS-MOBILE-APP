@@ -29,16 +29,22 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   Future<void> _checkStatus() async {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    await authProvider.loadToken();
-    if (authProvider.isAuthenticated) {
-      await authProvider.checkAuthStatus();
-    }
-    await Future.delayed(const Duration(milliseconds: 700));
-    if (!mounted) return;
-    if (authProvider.isAuthenticated) {
-      Navigator.of(context).pushReplacementNamed(authProvider.isVendor ? '/vendor-home' : '/home');
-    } else {
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      await authProvider.loadToken();
+      if (authProvider.isAuthenticated) {
+        await authProvider.checkAuthStatus();
+      }
+      await Future.delayed(const Duration(milliseconds: 700));
+      if (!mounted) return;
+      if (authProvider.isAuthenticated) {
+        Navigator.of(context).pushReplacementNamed(authProvider.isVendor ? '/vendor-home' : '/home');
+      } else {
+        Navigator.of(context).pushReplacementNamed('/login');
+      }
+    } catch (e) {
+      debugPrint('Splash auth check failed: $e');
+      if (!mounted) return;
       Navigator.of(context).pushReplacementNamed('/login');
     }
   }

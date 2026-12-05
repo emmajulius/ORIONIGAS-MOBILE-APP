@@ -1,4 +1,8 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'theme/app_theme.dart';
@@ -29,21 +33,41 @@ import 'services/api_service.dart';
 import 'services/localization_service.dart';
 
 Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  final localeProvider = LocaleProvider();
-  await Future.wait([localeProvider.load(), ApiService.resolveBaseUrl()]);
+  await runZonedGuarded(() async {
+    WidgetsFlutterBinding.ensureInitialized();
+    FlutterError.onError = (details) {
+      FlutterError.presentError(details);
+      debugPrint('FlutterError: ${details.exceptionAsString()}');
+    };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      debugPrint('PlatformError: $error\n$stack');
+      return true;
+    };
 
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider.value(value: localeProvider),
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => ProductProvider()),
-        ChangeNotifierProvider(create: (_) => CartProvider()),
-      ],
-      child: const OrionigasApp(),
-    ),
-  );
+    // Prefer bundled/cached fonts; never hard-crash if download fails.
+    GoogleFonts.config.allowRuntimeFetching = true;
+
+    final localeProvider = LocaleProvider();
+    try {
+      await Future.wait([localeProvider.load(), ApiService.resolveBaseUrl()]);
+    } catch (e, st) {
+      debugPrint('Startup init failed: $e\n$st');
+    }
+
+    runApp(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: localeProvider),
+          ChangeNotifierProvider(create: (_) => AuthProvider()),
+          ChangeNotifierProvider(create: (_) => ProductProvider()),
+          ChangeNotifierProvider(create: (_) => CartProvider()),
+        ],
+        child: const OrionigasApp(),
+      ),
+    );
+  }, (error, stack) {
+    debugPrint('Uncaught zone error: $error\n$stack');
+  });
 }
 
 class OrionigasApp extends StatelessWidget {
