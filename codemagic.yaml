@@ -1,8 +1,9 @@
 # Build & upload iOS from the cloud (no local Mac required).
-# 1. Push this project to GitHub/GitLab and connect it in https://codemagic.io
-# 2. Add App Store Connect API key + enable automatic iOS signing
+# 1. Push this project to GitHub and connect it in https://codemagic.io
+# 2. Add App Store Connect API key named exactly: Codemagic@integration
 # 3. Bundle ID must be: com.orionigas.orioniGasMobile
-# 4. Provide .env as a secure file named ".env" in the workflow environment
+# 4. App Store provisioning profile for that bundle ID must be in Code signing identities
+# Note: .env is optional — API/Maps defaults are already in the Dart code.
 
 workflows:
   ios-app-store:
@@ -20,6 +21,10 @@ workflows:
         bundle_identifier: com.orionigas.orioniGasMobile
       vars:
         BUNDLE_ID: com.orionigas.orioniGasMobile
+        API_ORIGIN: https://orionigas.com
+        API_BASE: https://orionigas.com/api/mobile/v1
+        API_LEGACY_BASE: https://orionigas.com/api
+        GOOGLE_MAPS_API_KEY: AIzaSyDpzl9mUKV8-M1JZWUgfydIq7FT84V0yCY
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
@@ -32,7 +37,10 @@ workflows:
       - name: Build IPA
         script: |
           flutter build ipa --release \
-            --dart-define-from-file=.env \
+            --dart-define=API_ORIGIN="$API_ORIGIN" \
+            --dart-define=API_BASE="$API_BASE" \
+            --dart-define=API_LEGACY_BASE="$API_LEGACY_BASE" \
+            --dart-define=GOOGLE_MAPS_API_KEY="$GOOGLE_MAPS_API_KEY" \
             --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/ios/ipa/*.ipa
