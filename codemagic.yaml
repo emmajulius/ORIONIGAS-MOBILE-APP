@@ -10,7 +10,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: orioni_gas
+      app_store_connect: Codemagic@integration
     environment:
       flutter: stable
       xcode: latest
