@@ -110,6 +110,15 @@ class ApiService {
     return http.delete(Uri.parse('$baseUrl$endpoint'), headers: headers);
   }
 
+  Future<http.Response> deleteWithBody(String endpoint, Map<String, dynamic> data) async {
+    final headers = await _getHeaders();
+    return http.delete(
+      Uri.parse('$baseUrl$endpoint'),
+      headers: headers,
+      body: jsonEncode(data),
+    );
+  }
+
   static String messageFrom(http.Response response, {String fallback = 'Request failed'}) {
     try {
       final data = jsonDecode(response.body);

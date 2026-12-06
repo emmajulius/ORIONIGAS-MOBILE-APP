@@ -242,6 +242,41 @@ class AuthProvider with ChangeNotifier {
     } catch (e) {
       debugPrint('Logout error: $e');
     }
+    await _clearLocalSession();
+    _isLoading = false;
+    notifyListeners();
+  }
+
+  /// Permanently deletes the signed-in account on the server, then clears local session.
+  /// Returns null on success, or an error message on failure.
+  Future<String?> deleteAccount(String password) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      // Prefer REST DELETE; fall back to POST for older hosts/proxies.
+      var response = await _apiService.deleteWithBody('/account', {'password': password});
+      if (response.statusCode == 404 || response.statusCode == 405) {
+        response = await _apiService.post('/account/delete', {'password': password});
+      }
+
+      if (response.statusCode == 200) {
+        await _clearLocalSession();
+        _isLoading = false;
+        notifyListeners();
+        return null;
+      }
+      _error = ApiService.messageFrom(response, fallback: 'Could not delete account');
+    } catch (e) {
+      _error = 'Could not reach the server.';
+      debugPrint('Delete account error: $e');
+    }
+    _isLoading = false;
+    notifyListeners();
+    return _error;
+  }
+
+  Future<void> _clearLocalSession() async {
     _token = null;
     _user = null;
     _role = null;
@@ -249,8 +284,6 @@ class AuthProvider with ChangeNotifier {
     await prefs.remove('auth_token');
     await prefs.remove('user_role');
     await prefs.remove('user_data');
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<bool> checkAuthStatus() async {
